@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
+import type { RowDataPacket } from "mysql2/promise";
 import { setupTestDb, getTestPool, teardownTestDb } from "./setup";
 import { buildApp } from "../src/app";
 import { adminToken, ADMIN_COOKIE } from "../src/lib/auth";
@@ -130,7 +131,7 @@ describe("admin products CRUD", () => {
     expect(res.status).toBe(200);
 
     const [[row]] = await pool.query<
-      [{ price: number; stock: number; is_active: number }[]]
+      (RowDataPacket & { price: number; stock: number; is_active: number })[]
     >(
       "SELECT price, stock, is_active FROM products WHERE id = ?",
       [id],
@@ -196,12 +197,12 @@ describe("admin products CRUD", () => {
       (product) => product.id === created.id,
     );
 
-  expect(updatedProduct).toMatchObject({
-    id: created.id,
-    name: "Produk Update Terbaru",
-    price: 25000,
-    stock: 7,
-  });
+    expect(updatedProduct).toMatchObject({
+      id: created.id,
+      name: "Produk Update Terbaru",
+      price: 25000,
+      stock: 7,
+    });
   });
 });
 

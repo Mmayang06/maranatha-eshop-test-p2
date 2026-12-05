@@ -102,9 +102,9 @@ jobs:
       - run: cd apps/api && bun test
 ```
 
-- [ ] Tambahkan step typecheck: `bunx tsc --noEmit -p apps/api` (belum ada script-nya — tambahkan `typecheck` di `apps/api/package.json` dan root)
-- [ ] Job yang sama juga jalankan `bun run check --filter web` (svelte-check) atau pisah job `web`
-- [ ] Cache: `actions/setup-bun` + cache `~/.bun/install/cache`
+- [v] Tambahkan step typecheck: `bunx tsc --noEmit -p apps/api` (belum ada script-nya — tambahkan `typecheck` di `apps/api/package.json` dan root)
+- [v] Job yang sama juga jalankan `bun run check --filter web` (svelte-check) atau pisah job `web`
+- [v] Cache: `actions/setup-bun` + cache `~/.bun/install/cache`
 
 ### 2b. E2E Playwright (job terpisah)
 

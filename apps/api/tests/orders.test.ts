@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
-import type { Pool } from "mysql2/promise";
+import type { Pool, RowDataPacket } from "mysql2/promise";
 import { createPool } from "mysql2/promise";
 import { setupTestDb, getTestPool, teardownTestDb, resetToSeed } from "./setup";
 import { buildApp } from "../src/app";
@@ -31,7 +31,7 @@ const env: Env = {
   awsSecretAccessKey: "test",
 };
 
-type ProductRow = { id: number; name: string; price: number; stock: number; is_active: number };
+type ProductRow = RowDataPacket & { id: number; name: string; price: number; stock: number; is_active: number };
 
 async function getProducts(): Promise<ProductRow[]> {
   const [rows] = await pool.query<ProductRow[]>(
@@ -91,7 +91,7 @@ describe("POST /api/orders", () => {
     expect(order.total).toBe(expectedSubtotal + env.shippingFlatFee);
     expect(order.status).toBe("pending");
     const isoDatePattern =
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
     expect(order.createdAt).toMatch(isoDatePattern);
     expect(order.paidAt).toBeNull();
@@ -125,13 +125,13 @@ describe("POST /api/orders", () => {
       }),
     });
     expect(res.status).toBe(201);
-    const [rows] = await pool.query<{ member_id: number | null }[]>(
+    const [rows] = await pool.query<(RowDataPacket & { member_id: number | null })[]>(
       "SELECT member_id FROM orders ORDER BY id DESC LIMIT 1"
     );
     expect(rows[0]!.member_id).toBe(demoId);
   });
 
-    test("guest order has null member_id", async () => {
+  test("guest order has null member_id", async () => {
     const app = buildApp({ pool, env });
     const products = await getProducts();
 
@@ -147,7 +147,7 @@ describe("POST /api/orders", () => {
     expect(response.status).toBe(201);
     const body = (await response.json()) as { code: string };
 
-    const [rows] = await pool.query<{ member_id: number | null }[]>(
+    const [rows] = await pool.query<(RowDataPacket & { member_id: number | null })[]>(
       "SELECT member_id FROM orders WHERE code = ?",
       [body.code],
     );
@@ -155,7 +155,7 @@ describe("POST /api/orders", () => {
     expect(rows[0]!.member_id).toBeNull();
   });
 
-    test("guest order has null member_id", async () => {
+  test("guest order has null member_id", async () => {
     const app = buildApp({ pool, env });
     const products = await getProducts();
 
@@ -171,7 +171,7 @@ describe("POST /api/orders", () => {
     expect(response.status).toBe(201);
     const body = (await response.json()) as { code: string };
 
-    const [rows] = await pool.query<{ member_id: number | null }[]>(
+    const [rows] = await pool.query<(RowDataPacket & { member_id: number | null })[]>(
       "SELECT member_id FROM orders WHERE code = ?",
       [body.code],
     );
@@ -247,7 +247,7 @@ describe("POST /api/orders", () => {
     expect(body.error).toBe("VALIDATION");
   });
 
-    test("qty 99 diterima", async () => {
+  test("qty 99 diterima", async () => {
     const app = buildApp({ pool, env });
     const products = await getProducts();
     const product = products[0]!;
@@ -315,7 +315,7 @@ describe("POST /api/orders", () => {
     expect(res.status).toBe(404);
   });
 
-    test("duplicate order code retries with a new code", async () => {
+  test("duplicate order code retries with a new code", async () => {
     const duplicateCode = "ORD-AAAA2222";
     const retryCode = "ORD-BBBB2222";
 
