@@ -108,8 +108,8 @@ jobs:
 
 ### 2b. E2E Playwright (job terpisah)
 
-- [ ] Job `e2e`: nyalakan mysql (service), jalankan `bun run db:migrate && db:seed`, jalankan `bun run dev` di background (atau pakai `webServer` config Playwright), `bunx playwright test`
-- [ ] Upload artifact screenshot/trace saat gagal (`actions/upload-artifact`, `if: failure()`)
+- [v] Job `e2e`: nyalakan mysql (service), jalankan `bun run db:migrate && db:seed`, jalankan `bun run dev` di background (atau pakai `webServer` config Playwright), `bunx playwright test`
+- [v] Upload artifact screenshot/trace saat gagal (`actions/upload-artifact`, `if: failure()`)
 
 ### 2c. CD (opsional, tingkat lanjut)
 
