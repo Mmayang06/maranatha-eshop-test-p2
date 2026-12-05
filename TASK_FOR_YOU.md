@@ -113,14 +113,14 @@ jobs:
 
 ### 2c. CD (opsional, tingkat lanjut)
 
-- [ ] Build & push image Docker ke GHCR saat push ke `main`: build `apps/api/Dockerfile` dan `apps/web/Dockerfile` (tag: `sha` + `latest`)
-- [ ] (Jika ada server) deploy via SSH atau dokumentasikan `docker compose --profile deploy up -d` sebagai langkah manual
-- [ ] Badge status CI di README
+- [v] Build & push image Docker ke GHCR saat push ke `main`: build `apps/api/Dockerfile` dan `apps/web/Dockerfile` (tag: `sha` + `latest`)
+- [v] (Jika ada server) deploy via SSH atau dokumentasikan `docker compose --profile deploy up -d` sebagai langkah manual
+- [v] Badge status CI di README
 
 ### Definisi selesai
 
-- [ ] PR apa pun memicu CI hijau tanpa setup manual
-- [ ] CI gagal jelas (langkah mana yang merah) dan cepat (< 5 menit total)
+- [v] PR apa pun memicu CI hijau tanpa setup manual
+- [v] CI gagal jelas (langkah mana yang merah) dan cepat (< 5 menit total)
 
 ---
 

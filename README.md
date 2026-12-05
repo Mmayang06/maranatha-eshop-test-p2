@@ -1,5 +1,7 @@
 # Maranatha — Toko Online Sederhana
 
+[![CI](https://github.com/Mmayang06/maranatha-eshop-test-p2/actions/workflows/ci.yml/badge.svg)](https://github.com/Mmayang06/maranatha-eshop-test-p2/actions/workflows/ci.yml)
+
 Toko online contoh untuk belajar full-stack development:
 
 - **Backend**: Hono (API) + MySQL via Drizzle ORM — port `8787`
@@ -85,3 +87,5 @@ docker compose --profile deploy up -d   # web di :3002, api di :8788
 
 `migrate-seed` otomatis berjalan sekali saat start. Untuk fitur upload gambar:
 `docker compose --profile dev up -d minio minio-init`
+
+Push ke `main` yang lolos CI akan build dan push image `api` dan `web` ke GHCR (`ghcr.io/mmayang06/maranatha-eshop-test-p2-api` dan `ghcr.io/mmayang06/maranatha-eshop-test-p2-web`, tag `sha` dan `latest`). Deploy manual di server dijalankan dengan `docker compose --profile deploy up -d`.
