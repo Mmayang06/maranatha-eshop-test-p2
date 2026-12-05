@@ -59,8 +59,8 @@ Aturan main: **tetap pakai pola yang ada** — `buildApp({ pool, env, uploads })
 
 Web belum punya test. Buat dengan **Playwright**:
 
-- [ ] `bunx playwright install` + `apps/web/playwright.config.ts` (`webServer`: jalankan `bun run dev`, baseURL `http://localhost:5173`)
-- [ ] `apps/web/e2e/` — skenario minimal (klik, tidak assert internal):
+- [v] `bunx playwright install` + `apps/web/playwright.config.ts` (`webServer`: jalankan `bun run dev`, baseURL `http://localhost:5173`)
+- [v] `apps/web/e2e/` — skenario minimal (klik, tidak assert internal):
   - home & halaman produk menampilkan kartu produk (SSR)
   - tambah ke cart → badge bertambah → qty tersimpan setelah reload (localStorage)
   - checkout order → redirect ke `/order/:code` → status `pending` + instruksi transfer
