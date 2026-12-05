@@ -75,6 +75,8 @@ describe("POST /api/orders", () => {
     const order = (await lookup.json()) as {
       code: string;
       status: string;
+      createdAt: string;
+      paidAt: string | null;
       subtotal: number;
       shippingFee: number;
       total: number;
@@ -88,6 +90,11 @@ describe("POST /api/orders", () => {
     expect(order.shippingFee).toBe(env.shippingFlatFee);
     expect(order.total).toBe(expectedSubtotal + env.shippingFlatFee);
     expect(order.status).toBe("pending");
+    const isoDatePattern =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+    expect(order.createdAt).toMatch(isoDatePattern);
+    expect(order.paidAt).toBeNull();
     expect(order.items).toEqual([
       { productName: a.name, unitPrice: a.price, qty: 2, lineTotal: a.price * 2 },
       { productName: b.name, unitPrice: b.price, qty: 1, lineTotal: b.price * 1 },
@@ -122,6 +129,54 @@ describe("POST /api/orders", () => {
       "SELECT member_id FROM orders ORDER BY id DESC LIMIT 1"
     );
     expect(rows[0]!.member_id).toBe(demoId);
+  });
+
+    test("guest order has null member_id", async () => {
+    const app = buildApp({ pool, env });
+    const products = await getProducts();
+
+    const response = await app.request("/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...validCustomer,
+        items: [{ productId: products[0]!.id, qty: 1 }],
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { code: string };
+
+    const [rows] = await pool.query<{ member_id: number | null }[]>(
+      "SELECT member_id FROM orders WHERE code = ?",
+      [body.code],
+    );
+
+    expect(rows[0]!.member_id).toBeNull();
+  });
+
+    test("guest order has null member_id", async () => {
+    const app = buildApp({ pool, env });
+    const products = await getProducts();
+
+    const response = await app.request("/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...validCustomer,
+        items: [{ productId: products[0]!.id, qty: 1 }],
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { code: string };
+
+    const [rows] = await pool.query<{ member_id: number | null }[]>(
+      "SELECT member_id FROM orders WHERE code = ?",
+      [body.code],
+    );
+
+    expect(rows[0]!.member_id).toBeNull();
   });
 
   test("unknown product -> 400 PRODUCT_UNAVAILABLE", async () => {
@@ -192,9 +247,136 @@ describe("POST /api/orders", () => {
     expect(body.error).toBe("VALIDATION");
   });
 
+    test("qty 99 diterima", async () => {
+    const app = buildApp({ pool, env });
+    const products = await getProducts();
+    const product = products[0]!;
+    const originalStock = product.stock;
+
+    await pool.query("UPDATE products SET stock = 99 WHERE id = ?", [
+      product.id,
+    ]);
+
+    try {
+      const response = await app.request("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...validCustomer,
+          items: [{ productId: product.id, qty: 99 }],
+        }),
+      });
+
+      expect(response.status).toBe(201);
+    } finally {
+      await pool.query("UPDATE products SET stock = ? WHERE id = ?", [
+        originalStock,
+        product.id,
+      ]);
+    }
+  });
+
+  test("qty 100 ditolak dengan VALIDATION", async () => {
+    const app = buildApp({ pool, env });
+    const response = await app.request("/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...validCustomer,
+        items: [{ productId: 1, qty: 100 }],
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "VALIDATION" });
+  });
+
+  test("productId negatif atau nol ditolak dengan VALIDATION", async () => {
+    const app = buildApp({ pool, env });
+
+    for (const productId of [-1, 0]) {
+      const response = await app.request("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...validCustomer,
+          items: [{ productId, qty: 1 }],
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "VALIDATION" });
+    }
+  });
+
   test("unknown code -> 404", async () => {
     const app = buildApp({ pool, env });
     const res = await app.request("/api/orders/ORD-UNKNOWNX");
     expect(res.status).toBe(404);
+  });
+
+    test("duplicate order code retries with a new code", async () => {
+    const duplicateCode = "ORD-AAAA2222";
+    const retryCode = "ORD-BBBB2222";
+
+    await pool.query("DELETE FROM orders WHERE code IN (?, ?)", [
+      duplicateCode,
+      retryCode,
+    ]);
+
+    try {
+      await pool.query(
+        `INSERT INTO orders
+          (code, customer_name, customer_email, customer_phone, shipping_address,
+           subtotal, shipping_fee, total, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          duplicateCode,
+          "Order existing",
+          "existing@test.dev",
+          "08123456789",
+          "Alamat test nomor 10",
+          0,
+          0,
+          0,
+          "pending",
+        ],
+      );
+
+      const generatedCodes = [duplicateCode, retryCode];
+      let generatedCount = 0;
+      const products = await getProducts();
+
+      const app = buildApp({
+        pool,
+        env,
+        orderCodeGenerator: () => generatedCodes[generatedCount++]!,
+        uploads: {
+          createPresignedUpload: async () => ({
+            uploadUrl: "",
+            fields: {},
+            publicUrl: "",
+          }),
+        },
+      });
+
+      const response = await app.request("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...validCustomer,
+          items: [{ productId: products[0]!.id, qty: 1 }],
+        }),
+      });
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual({ code: retryCode });
+      expect(generatedCount).toBe(2);
+    } finally {
+      await pool.query("DELETE FROM orders WHERE code IN (?, ?)", [
+        duplicateCode,
+        retryCode,
+      ]);
+    }
   });
 });

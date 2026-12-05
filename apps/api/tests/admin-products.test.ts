@@ -95,7 +95,12 @@ describe("admin products CRUD", () => {
     const res = await app.request("/api/admin/products", {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify({ description: "x", price: 1, stock: 1, imageUrl: "https://x.co/a.png" }),
+      body: JSON.stringify({
+        description: "x",
+        price: 1,
+        stock: 1,
+        imageUrl: "https://x.co/a.png",
+      }),
     });
     expect(res.status).toBe(400);
   });
@@ -123,19 +128,22 @@ describe("admin products CRUD", () => {
       body: JSON.stringify({ price: 88000, stock: 3, isActive: false }),
     });
     expect(res.status).toBe(200);
-    const [[row]] = await pool.query<[{ price: number; stock: number; is_active: number }[]]>(
+
+    const [[row]] = await pool.query<
+      [{ price: number; stock: number; is_active: number }[]]
+    >(
       "SELECT price, stock, is_active FROM products WHERE id = ?",
-      [id]
+      [id],
     );
     expect(row!.price).toBe(88000);
     expect(row!.stock).toBe(3);
     expect(row!.is_active).toBe(0);
 
-    // inaktif hilang dari publik tapi masih di admin
     const publicList = (await (await app.request("/api/products")).json()) as {
       items: { id: number }[];
     };
     expect(publicList.items.some((p) => p.id === id)).toBe(false);
+
     const adminList = (await (
       await app.request("/api/admin/products", { headers: { cookie } })
     ).json()) as { items: { id: number }[] };
@@ -147,6 +155,53 @@ describe("admin products CRUD", () => {
       body: JSON.stringify({ price: 1 }),
     });
     expect(res404.status).toBe(404);
+  });
+
+  test("updated active product appears in public list with new values", async () => {
+    const app = buildApp({ pool, env, uploads: createS3Presigner(env) });
+    const createResponse = await app.request("/api/admin/products", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({
+        name: `Produk Update ${crypto.randomUUID().slice(0, 8)}`,
+        description: "produk untuk test update",
+        price: 1000,
+        stock: 1,
+        imageUrl: "https://images.unsplash.com/photo-update?w=800",
+      }),
+    });
+
+    expect(createResponse.status).toBe(201);
+    const created = (await createResponse.json()) as { id: number };
+
+    const patchResponse = await app.request(
+      `/api/admin/products/${created.id}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          name: "Produk Update Terbaru",
+          price: 25000,
+          stock: 7,
+        }),
+      },
+    );
+    expect(patchResponse.status).toBe(200);
+
+    const publicResponse = await app.request("/api/products");
+    const publicList = (await publicResponse.json()) as {
+      items: { id: number; name: string; price: number; stock: number }[];
+    };
+    const updatedProduct = publicList.items.find(
+      (product) => product.id === created.id,
+    );
+
+  expect(updatedProduct).toMatchObject({
+    id: created.id,
+    name: "Produk Update Terbaru",
+    price: 25000,
+    stock: 7,
+  });
   });
 });
 

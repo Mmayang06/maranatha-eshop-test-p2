@@ -10,9 +10,27 @@ import { createOrderSchema } from "shared";
 
 type OrderItem = { productName: string; unitPrice: number; qty: number; lineTotal: number };
 
+function isDuplicateEntryError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+
+  if ("code" in error && error.code === "ER_DUP_ENTRY") return true;
+
+  if ("cause" in error) {
+    const cause = error.cause;
+    return (
+      typeof cause === "object" &&
+      cause !== null &&
+      "code" in cause &&
+      cause.code === "ER_DUP_ENTRY"
+    );
+  }
+
+  return false;
+}
+
 export function orderRoutes(deps: AppDeps): Hono {
   const db = drizzle(deps.pool, { schema, mode: "default" });
-
+  const makeOrderCode = deps.orderCodeGenerator ?? generateOrderCode;
   const routes = new Hono();
 
   routes.post("/orders", async (c) => {
@@ -65,7 +83,7 @@ export function orderRoutes(deps: AppDeps): Hono {
         const [result] = await db
           .insert(schema.orders)
           .values({
-            code: generateOrderCode(),
+            code: makeOrderCode(),
             memberId: memberId ?? null,
             customerName: input.customerName,
             customerEmail: input.customerEmail,
@@ -92,8 +110,7 @@ export function orderRoutes(deps: AppDeps): Hono {
           .limit(1);
         return c.json({ code: row?.code }, 201);
       } catch (e) {
-        const msg = String(e);
-        if (msg.includes("ER_DUP_ENTRY") && attempt < 2) continue; // kode tabrakan, coba lagi
+        if (isDuplicateEntryError(e) && attempt < 2) continue;
         throw e;
       }
     }
