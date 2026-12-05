@@ -78,6 +78,8 @@ docker compose up -d mysql-test
 cd apps/api && bun test
 ```
 
+Panduan lengkap testing (unit, integration, E2E Playwright, kontrak error, dan troubleshooting) ada di [docs/testing.md](docs/testing.md).
+
 ## Deploy dengan Docker (opsional)
 
 ```bash

@@ -128,18 +128,18 @@ jobs:
 
 Buat `docs/testing.md` (Bahasa Indonesia, konsisten dengan repo):
 
-- [ ] **Peta test**: tabel file test → apa yang diuji → jenis (unit/integration/E2E) → kebutuhan (DB? jaringan?)
-- [ ] **Cara menjalankan**: per jenis (`bun test`, filter file, `bunx playwright test`), prasyarat (`docker compose up -d mysql-test`), variabel env yang relevan (`DATABASE_URL_TEST`, port `3308`)
-- [ ] **Cara menulis test baru**: pola `buildApp` + `app.request`, `resetToSeed`, forging token — salin contoh dari `tests/admin-auth.test.ts`; pola Playwright dari `apps/web/e2e/`
-- [ ] **Konvensi penamaan & struktur**: `tests/unit/*.test.ts` vs `tests/*.test.ts`, `*.spec.ts` untuk Playwright
-- [ ] **Kontrak error**: daftar kode error (`VALIDATION`, `OUT_OF_STOCK`, dst.) + bentuk `{ error: "CODE" }` yang harus di-assert persis
-- [ ] **Pemecahan masalah umum**: `ER_ACCESS_DENIED`, migrasi tidak ditemukan (jalankan dari `apps/api`), port 3308 bentrok, test flaky
-- [ ] Tautkan `docs/testing.md` dari README dan `AGENTS.md`
+- [v] **Peta test**: tabel file test → apa yang diuji → jenis (unit/integration/E2E) → kebutuhan (DB? jaringan?)
+- [v] **Cara menjalankan**: per jenis (`bun test`, filter file, `bunx playwright test`), prasyarat (`docker compose up -d mysql-test`), variabel env yang relevan (`DATABASE_URL_TEST`, port `3308`)
+- [v] **Cara menulis test baru**: pola `buildApp` + `app.request`, `resetToSeed`, forging token — salin contoh dari `tests/admin-auth.test.ts`; pola Playwright dari `apps/web/e2e/`
+- [v] **Konvensi penamaan & struktur**: `tests/unit/*.test.ts` vs `tests/*.test.ts`, `*.spec.ts` untuk Playwright
+- [v] **Kontrak error**: daftar kode error (`VALIDATION`, `OUT_OF_STOCK`, dst.) + bentuk `{ error: "CODE" }` yang harus di-assert persis
+- [v] **Pemecahan masalah umum**: `ER_ACCESS_DENIED`, migrasi tidak ditemukan (jalankan dari `apps/api`), port 3308 bentrok, test flaky
+- [v] Tautkan `docs/testing.md` dari README dan `AGENTS.md`
 
 ### Definisi selesai
 
-- [ ] Mahasiswa baru bisa menjalankan & menambah test hanya dengan membaca `docs/testing.md` tanpa bertanya
-- [ ] Tidak ada informasi yang bertentangan dengan perilaku kode aktual (verifikasi setiap klaim dengan test yang berjalan)
+- [v] Mahasiswa baru bisa menjalankan & menambah test hanya dengan membaca `docs/testing.md` tanpa bertanya
+- [v] Tidak ada informasi yang bertentangan dengan perilaku kode aktual (verifikasi setiap klaim dengan test yang berjalan)
 
 ---
 
